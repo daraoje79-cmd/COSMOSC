@@ -82,16 +82,19 @@ function readVideo(file: File) {
   );
 }
 
-export function Composer({ username }: { username: string }) {
+export function Composer() {
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [publishing, setPublishing] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
 
-  const { register, handleSubmit, reset, watch, control } =
+    const { register, handleSubmit, reset, control } =
     useForm<FormValues>({ defaultValues: DEFAULTS });
   const visibility = useWatch({ control, name: "visibility" });
+  const watched = useWatch({ control });
+
+  const restored = useRef(false);
 
   // Restore the saved draft once
   useEffect(() => {
@@ -101,19 +104,18 @@ export function Composer({ username }: { username: string }) {
     } catch {
       // ignore broken drafts
     }
+    restored.current = true;
   }, [reset]);
 
   // Save the draft locally as the creator types
   useEffect(() => {
-    const sub = watch((values) => {
-      try {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(values));
-      } catch {
-        // storage may be unavailable
-      }
-    });
-    return () => sub.unsubscribe();
-  }, [watch]);
+    if (!restored.current) return;
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(watched));
+    } catch {
+      // storage may be unavailable
+    }
+  }, [watched]);
 
   function patch(id: string, changes: Partial<Item>) {
     setItems((prev) => prev.map((i) => (i.id === id ? { ...i, ...changes } : i)));
@@ -289,7 +291,7 @@ export function Composer({ username }: { username: string }) {
         // ignore
       }
       toast.success("Post published");
-      router.push(`/@${username}`);
+      router.push(`/post/${data.id}`);
       router.refresh();
     } finally {
       setPublishing(false);

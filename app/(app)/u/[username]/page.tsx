@@ -7,6 +7,14 @@ import Link from "next/link";
 
 type Props = { params: Promise<{ username: string }> };
 
+type ProfilePost = {
+  id: string;
+  teaser: string | null;
+  visibility: "public" | "subscribers" | "paid";
+  price_kobo: number | null;
+  created_at: string;
+};
+
 const getProfile = cache(async (username: string) => {
   const supabase = await createClient();
   const { data } = await supabase
@@ -63,6 +71,29 @@ export default async function CreatorProfilePage({ params }: Props) {
     isFollowing = !!f;
   }
   const isOwnProfile = user?.id === profile.id;
+
+  const { data: postRows } = await supabase
+    .from("posts")
+    .select("id, teaser, visibility, price_kobo, created_at")
+    .eq("author_id", profile.id)
+    .eq("status", "published")
+    .order("created_at", { ascending: false })
+    .limit(20);
+  const posts = (postRows ?? []) as ProfilePost[];
+
+  // RLS only returns bodies the viewer is allowed to see
+  const { data: bodyRows } = posts.length
+    ? await supabase
+        .from("post_content")
+        .select("post_id, body")
+        .in("post_id", posts.map((p) => p.id))
+    : { data: [] };
+  const bodies = new Map<string, string>(
+    ((bodyRows ?? []) as { post_id: string; body: string }[]).map((b) => [
+      b.post_id,
+      b.body,
+    ]),
+  );
 
   const links: { label: string; url: string }[] = Array.isArray(profile.links)
     ? profile.links
@@ -144,8 +175,39 @@ export default async function CreatorProfilePage({ params }: Props) {
           </p>
         </div>
 
-        <div className="mt-8 rounded-xl border border-border bg-card p-6 text-center text-muted-foreground">
-          Posts will appear here.
+        <div className="mt-8 space-y-3">
+          {posts.length === 0 ? (
+            <div className="rounded-xl border border-border bg-card p-6 text-center text-muted-foreground">
+              No posts yet.
+            </div>
+          ) : (
+            posts.map((p) => {
+              const body = bodies.get(p.id);
+              const preview = body !== undefined ? body : p.teaser;
+              return (
+                <Link
+                  key={p.id}
+                  href={`/post/${p.id}`}
+                  className="block rounded-xl border border-border bg-card p-4 hover:bg-muted"
+                >
+                  <p className="line-clamp-3 whitespace-pre-line">
+                    {preview || "Media post"}
+                  </p>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {new Date(p.created_at).toLocaleDateString("en-NG", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                    {p.visibility === "subscribers" && " · Subscribers only"}
+                    {p.visibility === "paid" &&
+                      ` · ₦${((p.price_kobo ?? 0) / 100).toLocaleString("en-NG")}`}
+                    {body === undefined && p.visibility !== "public" && " · Locked"}
+                  </p>
+                </Link>
+              );
+            })
+          )}
         </div>
       </div>
     </div>
