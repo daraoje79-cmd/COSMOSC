@@ -44,6 +44,7 @@ const getPost = cache(async (id: string) => {
       "id, teaser, visibility, price_kobo, category, created_at, author:profiles!author_id(username, display_name, avatar_url, is_suspended)",
     )
     .eq("id", id)
+    .eq("status", "published")
     .maybeSingle();
   const post = data as PostRow | null;
   if (!post || !post.author || post.author.is_suspended) return null;

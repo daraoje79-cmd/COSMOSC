@@ -3,8 +3,17 @@ import { createClient } from "@/lib/supabase/server";
 import { createPostSchema } from "@/lib/validation/post";
 import { allow, postLimit } from "@/lib/ratelimit";
 
+const MEDIA_FILENAME = /^[0-9a-f-]{36}\.(jpg|png|webp|mp4)$/i;
+
 function fail(status: number, code: string, message: string) {
   return NextResponse.json({ error: { code, message } }, { status });
+}
+
+function isOwnedMediaPath(userId: string, path: string) {
+  const prefix = `${userId}/`;
+  if (!path.startsWith(prefix)) return false;
+  const filename = path.slice(prefix.length);
+  return MEDIA_FILENAME.test(filename);
 }
 
 export async function POST(request: Request) {
@@ -34,8 +43,8 @@ export async function POST(request: Request) {
   }
   const v = parsed.data;
 
-  // Media must live in the creator's own folder
-  if (v.media.some((m) => !m.path.startsWith(`${user.id}/`))) {
+  // Media must live directly in the creator's own folder with a signed UUID filename
+  if (v.media.some((m) => !isOwnedMediaPath(user.id, m.path))) {
     return fail(400, "invalid_media", "Invalid media");
   }
 

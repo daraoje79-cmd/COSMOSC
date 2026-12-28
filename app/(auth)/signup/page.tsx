@@ -104,7 +104,7 @@ export default function SignupPage() {
         <select
           id="role"
           {...register("role")}
-          className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+          className="h-9 w-full rounded-md border border-input bg-card px-3 text-sm"
         >
           <option value="fan">Fan</option>
           <option value="creator">Creator</option>

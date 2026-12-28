@@ -203,7 +203,7 @@ export function EditProfileForm({ profile }: Props) {
           <select
             id="category"
             {...register("category")}
-            className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+            className="h-9 w-full rounded-md border border-input bg-card px-3 text-sm"
           >
             <option value="">None</option>
             {CATEGORIES.map((c) => (
