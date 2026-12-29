@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { Lock } from "lucide-react";
-import { toast } from "sonner";
 import type { FeedPost } from "@/lib/feed";
 import { MediaViewer } from "@/components/post/media-viewer";
 import { PostActions } from "@/components/post/post-actions";
-import { Button } from "@/components/ui/button";
+import {
+  SubscribeCreatorButton,
+  UnlockPostButton,
+} from "@/components/payments/pay-buttons";
 
 export function PostCard({ post }: { post: FeedPost }) {
   const date = new Date(post.createdAt).toLocaleDateString("en-NG", {
@@ -80,17 +82,15 @@ export function PostCard({ post }: { post: FeedPost }) {
               ? `Unlock this post for ${priceNaira ?? "₦100"}`
               : `Subscribers-only post by ${post.author.displayName}`}
           </p>
-          <Button
-            type="button"
-            size="sm"
-            onClick={() =>
-              toast.info("Paystack checkout goes live in Week 5.")
-            }
-          >
-            {post.visibility === "paid"
-              ? `Unlock for ${priceNaira ?? "₦100"}`
-              : `Subscribe to @${post.author.username}`}
-          </Button>
+          {post.visibility === "paid" && post.priceKobo ? (
+            <UnlockPostButton postId={post.id} priceKobo={post.priceKobo} />
+          ) : (
+            <SubscribeCreatorButton
+              creatorId={post.author.id}
+              creatorUsername={post.author.username}
+              priceKobo={null}
+            />
+          )}
         </div>
       )}
 
