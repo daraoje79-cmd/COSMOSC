@@ -41,4 +41,36 @@ export const createPostSchema = z
     }
   });
 
+export const POST_CATEGORIES = [
+  "Music",
+  "Comedy",
+  "Fashion",
+  "Sports",
+  "News",
+  "Culture & Lifestyle",
+  "Podcasts",
+  "Movies",
+  "Other",
+] as const;
+
+export const postIdSchema = z.string().uuid();
+
+export const updatePostSchema = z
+  .object({
+    body: z.string().trim().max(2000),
+    teaser: z.string().trim().max(200),
+    visibility: z.enum(["public", "subscribers", "paid"]),
+    priceKobo: z.number().int().min(10000).max(100000000).nullable(),
+    category: z.string().trim().max(40).nullable(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.visibility === "paid" && v.priceKobo === null) {
+      ctx.addIssue({ code: "custom", message: "Set a price for a paid post" });
+    }
+    if (v.visibility !== "paid" && v.priceKobo !== null) {
+      ctx.addIssue({ code: "custom", message: "Only paid posts have a price" });
+    }
+  });
+
 export type CreatePostInput = z.infer<typeof createPostSchema>;
+export type UpdatePostInput = z.infer<typeof updatePostSchema>;
