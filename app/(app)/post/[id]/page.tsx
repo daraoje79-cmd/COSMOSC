@@ -5,11 +5,13 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { mediaUrl } from "@/lib/storage/urls";
 import { MediaViewer, type ViewerMedia } from "@/components/post/media-viewer";
+import { PostOwnerActions } from "@/components/post/post-owner-actions";
 
 type Props = { params: Promise<{ id: string }> };
 
 type PostRow = {
   id: string;
+  author_id: string;
   teaser: string | null;
   visibility: "public" | "subscribers" | "paid";
   price_kobo: number | null;
@@ -41,13 +43,18 @@ const getPost = cache(async (id: string) => {
   const { data } = await supabase
     .from("posts")
     .select(
-      "id, teaser, visibility, price_kobo, category, created_at, author:profiles!author_id(username, display_name, avatar_url, is_suspended)",
+      "id, author_id, teaser, visibility, price_kobo, category, created_at, author:profiles!author_id(username, display_name, avatar_url, is_suspended)",
     )
     .eq("id", id)
     .eq("status", "published")
     .maybeSingle();
   const post = data as PostRow | null;
   if (!post || !post.author || post.author.is_suspended) return null;
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const isOwner = user?.id === post.author_id;
 
   // RLS returns these only when the viewer has access
   const { data: content } = await supabase
@@ -64,6 +71,7 @@ const getPost = cache(async (id: string) => {
 
   return {
     post,
+    isOwner,
     unlocked: !!content,
     body: (content?.body as string | undefined) ?? "",
     media: (mediaRows ?? []) as MediaRow[],
@@ -100,7 +108,7 @@ export default async function PostPage({ params }: Props) {
   const result = await getPost(id);
   if (!result) notFound();
 
-  const { post, unlocked, body, media } = result;
+  const { post, isOwner, unlocked, body, media } = result;
   const author = post.author!;
 
   const viewerMedia: ViewerMedia[] = media.map((m) => ({
@@ -143,6 +151,18 @@ export default async function PostPage({ params }: Props) {
           </p>
         </div>
       </header>
+
+      {isOwner && (
+        <PostOwnerActions
+          postId={post.id}
+          authorUsername={author.username}
+          initialBody={body}
+          initialTeaser={post.teaser ?? ""}
+          initialVisibility={post.visibility}
+          initialPriceKobo={post.price_kobo}
+          initialCategory={post.category}
+        />
+      )}
 
       {unlocked ? (
         <>
