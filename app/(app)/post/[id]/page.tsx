@@ -6,6 +6,11 @@ import { createClient } from "@/lib/supabase/server";
 import { mediaUrl } from "@/lib/storage/urls";
 import { MediaViewer, type ViewerMedia } from "@/components/post/media-viewer";
 import { PostOwnerActions } from "@/components/post/post-owner-actions";
+import { PostActions } from "@/components/post/post-actions";
+import {
+  CommentsSection,
+  type CommentItem,
+} from "@/components/post/comments-section";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -16,6 +21,8 @@ type PostRow = {
   visibility: "public" | "subscribers" | "paid";
   price_kobo: number | null;
   category: string | null;
+  like_count: number;
+  comment_count: number;
   created_at: string;
   author: {
     username: string;
@@ -43,7 +50,7 @@ const getPost = cache(async (id: string) => {
   const { data } = await supabase
     .from("posts")
     .select(
-      "id, author_id, teaser, visibility, price_kobo, category, created_at, author:profiles!author_id(username, display_name, avatar_url, is_suspended)",
+      "id, author_id, teaser, visibility, price_kobo, category, like_count, comment_count, created_at, author:profiles!author_id(username, display_name, avatar_url, is_suspended)",
     )
     .eq("id", id)
     .eq("status", "published")
@@ -56,25 +63,55 @@ const getPost = cache(async (id: string) => {
   } = await supabase.auth.getUser();
   const isOwner = user?.id === post.author_id;
 
-  // RLS returns these only when the viewer has access
-  const { data: content } = await supabase
-    .from("post_content")
-    .select("body")
-    .eq("post_id", id)
-    .maybeSingle();
-
-  const { data: mediaRows } = await supabase
-    .from("post_media")
-    .select("id, kind, bucket, storage_key, width, height")
-    .eq("post_id", id)
-    .order("position");
+  // RLS returns content, media, and comments only when the viewer has access
+  const [contentRes, mediaRes, commentsRes, likeRes, saveRes] =
+    await Promise.all([
+      supabase
+        .from("post_content")
+        .select("body")
+        .eq("post_id", id)
+        .maybeSingle(),
+      supabase
+        .from("post_media")
+        .select("id, kind, bucket, storage_key, width, height")
+        .eq("post_id", id)
+        .order("position"),
+      supabase
+        .from("comments")
+        .select(
+          "id, post_id, parent_id, body, created_at, author_id, author:profiles!author_id(username, display_name, avatar_url)",
+        )
+        .eq("post_id", id)
+        .order("created_at", { ascending: true })
+        .limit(200),
+      user
+        ? supabase
+            .from("likes")
+            .select("post_id")
+            .eq("user_id", user.id)
+            .eq("post_id", id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      user
+        ? supabase
+            .from("saves")
+            .select("post_id")
+            .eq("user_id", user.id)
+            .eq("post_id", id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
 
   return {
     post,
+    viewerId: user?.id ?? null,
     isOwner,
-    unlocked: !!content,
-    body: (content?.body as string | undefined) ?? "",
-    media: (mediaRows ?? []) as MediaRow[],
+    unlocked: !!contentRes.data,
+    body: (contentRes.data?.body as string | undefined) ?? "",
+    media: (mediaRes.data ?? []) as MediaRow[],
+    comments: (commentsRes.data ?? []) as unknown as CommentItem[],
+    liked: !!likeRes.data,
+    saved: !!saveRes.data,
   };
 });
 
@@ -108,7 +145,8 @@ export default async function PostPage({ params }: Props) {
   const result = await getPost(id);
   if (!result) notFound();
 
-  const { post, isOwner, unlocked, body, media } = result;
+  const { post, viewerId, isOwner, unlocked, body, media, comments, liked, saved } =
+    result;
   const author = post.author!;
 
   const viewerMedia: ViewerMedia[] = media.map((m) => ({
@@ -183,9 +221,23 @@ export default async function PostPage({ params }: Props) {
         </div>
       )}
 
-      <section className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-        Comments will appear here.
-      </section>
+      <PostActions
+        postId={post.id}
+        authorName={author.display_name}
+        initialLiked={liked}
+        initialLikeCount={post.like_count}
+        commentCount={post.comment_count}
+        initialSaved={saved}
+        canLike={unlocked && viewerId !== null}
+      />
+
+      <CommentsSection
+        postId={post.id}
+        postAuthorId={post.author_id}
+        viewerId={viewerId}
+        canComment={unlocked}
+        initialComments={comments}
+      />
     </article>
   );
 }

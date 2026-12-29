@@ -40,3 +40,19 @@ export const postLimit = redis
       prefix: "rl:post",
     })
   : null;
+
+export const engagementLimit = redis
+  ? new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(60, "1 m"),
+      prefix: "rl:engage",
+    })
+  : null;
+
+export const commentLimit = redis
+  ? new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(20, "1 m"),
+      prefix: "rl:comment",
+    })
+  : null;

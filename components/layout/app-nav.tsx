@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Bell, PlusSquare, LayoutDashboard, User } from "lucide-react";
+import {
+  Home,
+  Bell,
+  PlusSquare,
+  LayoutDashboard,
+  User,
+  Bookmark,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "./logout-button";
 
@@ -10,6 +17,7 @@ const items = [
   { href: "/feed", label: "Feed", icon: Home },
   { href: "/notifications", label: "Alerts", icon: Bell },
   { href: "/compose", label: "Create", icon: PlusSquare },
+  { href: "/saved", label: "Saved", icon: Bookmark },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/settings/profile", label: "Profile", icon: User },
 ];
