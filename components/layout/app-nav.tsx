@@ -10,38 +10,28 @@ import {
   PlusSquare,
   Bookmark,
   LayoutDashboard,
+  Shield,
   User,
+  Wifi,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { setDataSaverEnabled, useDataSaver } from "@/lib/data-saver";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { LogoutButton } from "./logout-button";
 
-const desktopItems = [
-  { href: "/feed", label: "Feed", icon: Home },
-  { href: "/search", label: "Search", icon: Search },
-  { href: "/notifications", label: "Alerts", icon: Bell },
-  { href: "/compose", label: "Create", icon: PlusSquare },
-  { href: "/saved", label: "Saved", icon: Bookmark },
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/settings/profile", label: "Profile", icon: User },
-];
+type Role = "fan" | "creator" | "admin" | null;
 
-const mobileItems = [
-  { href: "/feed", label: "Feed", icon: Home },
-  { href: "/search", label: "Search", icon: Search },
-  { href: "/compose", label: "Create", icon: PlusSquare },
-  { href: "/notifications", label: "Alerts", icon: Bell },
-  { href: "/settings/profile", label: "Profile", icon: User },
-];
-
-export function AppNav() {
+export function AppNav({ role }: { role: Role }) {
   const pathname = usePathname();
   const [unread, setUnread] = useState(0);
+  const dataSaver = useDataSaver();
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(href + "/");
 
   useEffect(() => {
+    if (!role) return;
     const supabase = createClient();
     let channel: ReturnType<typeof supabase.channel> | null = null;
     let active = true;
@@ -77,14 +67,75 @@ export function AppNav() {
       active = false;
       if (channel) supabase.removeChannel(channel);
     };
-  }, []);
+  }, [role]);
+
+  function toggleDataSaver() {
+    setDataSaverEnabled(!dataSaver);
+  }
+
+  // Public header for logged-out visitors viewing /@username, /post/[id], or /search
+  if (!role) {
+    return (
+      <header className="sticky top-0 z-40 border-b border-border bg-card/90 backdrop-blur">
+        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
+          <Link href="/" className="text-lg font-bold tracking-tight text-brand">
+            COSMOSC
+          </Link>
+          <div className="flex items-center gap-3 text-sm">
+            <Link
+              href="/search"
+              className="text-muted-foreground hover:text-foreground"
+            >
+              Search
+            </Link>
+            <Link
+              href="/login"
+              className="text-muted-foreground hover:text-foreground"
+            >
+              Log in
+            </Link>
+            <Button asChild size="sm">
+              <Link href="/signup">Sign up</Link>
+            </Button>
+          </div>
+        </div>
+      </header>
+    );
+  }
+
+  const isCreatorOrAdmin = role === "creator" || role === "admin";
+  const desktopItems = [
+    { href: "/feed", label: "Feed", icon: Home },
+    { href: "/search", label: "Search", icon: Search },
+    { href: "/notifications", label: "Alerts", icon: Bell },
+    ...(isCreatorOrAdmin
+      ? [{ href: "/compose", label: "Create", icon: PlusSquare }]
+      : []),
+    { href: "/saved", label: "Saved", icon: Bookmark },
+    ...(isCreatorOrAdmin
+      ? [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }]
+      : []),
+    ...(role === "admin"
+      ? [{ href: "/admin/users", label: "Admin", icon: Shield }]
+      : []),
+    { href: "/settings/profile", label: "Profile", icon: User },
+  ];
+
+  const mobileItems = [
+    { href: "/feed", label: "Feed", icon: Home },
+    { href: "/search", label: "Search", icon: Search },
+    ...(isCreatorOrAdmin
+      ? [{ href: "/compose", label: "Create", icon: PlusSquare }]
+      : [{ href: "/saved", label: "Saved", icon: Bookmark }]),
+    { href: "/notifications", label: "Alerts", icon: Bell },
+    { href: "/settings/profile", label: "Profile", icon: User },
+  ];
 
   return (
     <>
-      {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col gap-1 border-r border-border bg-card p-4 md:flex">
         <Link
-          href="/"
+          href="/feed"
           className="mb-6 px-3 text-xl font-bold tracking-tight text-brand"
         >
           COSMOSC
@@ -109,10 +160,27 @@ export function AppNav() {
             )}
           </Link>
         ))}
-        <LogoutButton />
+
+        <div className="mt-auto space-y-1 border-t border-border pt-3">
+          <button
+            type="button"
+            onClick={toggleDataSaver}
+            aria-pressed={dataSaver}
+            className={cn(
+              "flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-medium transition-colors hover:bg-muted",
+              dataSaver ? "text-brand" : "text-muted-foreground",
+            )}
+          >
+            <span className="flex items-center gap-2">
+              <Wifi className="size-4" />
+              Data saver
+            </span>
+            <span>{dataSaver ? "On" : "Off"}</span>
+          </button>
+          <LogoutButton />
+        </div>
       </aside>
 
-      {/* Mobile bottom bar */}
       <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden">
         {mobileItems.map(({ href, label, icon: Icon }) => (
           <Link
