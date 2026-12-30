@@ -56,3 +56,11 @@ export const commentLimit = redis
       prefix: "rl:comment",
     })
   : null;
+
+export const paymentLimit = redis
+  ? new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(15, "1 m"),
+      prefix: "rl:pay",
+    })
+  : null;

@@ -8,6 +8,10 @@ import { MediaViewer, type ViewerMedia } from "@/components/post/media-viewer";
 import { PostOwnerActions } from "@/components/post/post-owner-actions";
 import { PostActions } from "@/components/post/post-actions";
 import {
+  SubscribeCreatorButton,
+  UnlockPostButton,
+} from "@/components/payments/pay-buttons";
+import {
   CommentsSection,
   type CommentItem,
 } from "@/components/post/comments-section";
@@ -215,9 +219,15 @@ export default async function PostPage({ params }: Props) {
               ? `This post costs ₦${((post.price_kobo ?? 0) / 100).toLocaleString("en-NG")} to unlock.`
               : `This post is for subscribers of ${author.display_name}.`}
           </p>
-          <p className="text-xs text-muted-foreground">
-            Payments are switched on in a later step.
-          </p>
+          {post.visibility === "paid" && post.price_kobo ? (
+            <UnlockPostButton postId={post.id} priceKobo={post.price_kobo} />
+          ) : (
+            <SubscribeCreatorButton
+              creatorId={post.author_id}
+              creatorUsername={author.username}
+              priceKobo={null}
+            />
+          )}
         </div>
       )}
 

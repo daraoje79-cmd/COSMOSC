@@ -3,6 +3,10 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { FollowButton } from "@/components/profile/follow-button";
+import {
+  SubscribeCreatorButton,
+  TipCreatorButton,
+} from "@/components/payments/pay-buttons";
 import Link from "next/link";
 
 type Props = { params: Promise<{ username: string }> };
@@ -61,14 +65,24 @@ export default async function CreatorProfilePage({ params }: Props) {
   } = await supabase.auth.getUser();
 
   let isFollowing = false;
+  let subStatus: string | null = null;
   if (user && user.id !== profile.id) {
-    const { data: f } = await supabase
-      .from("follows")
-      .select("follower_id")
-      .eq("follower_id", user.id)
-      .eq("following_id", profile.id)
-      .maybeSingle();
+    const [{ data: f }, { data: s }] = await Promise.all([
+      supabase
+        .from("follows")
+        .select("follower_id")
+        .eq("follower_id", user.id)
+        .eq("following_id", profile.id)
+        .maybeSingle(),
+      supabase
+        .from("subscriptions")
+        .select("status")
+        .eq("subscriber_id", user.id)
+        .eq("creator_id", profile.id)
+        .maybeSingle(),
+    ]);
     isFollowing = !!f;
+    subStatus = (s?.status as string | null) ?? null;
   }
   const isOwnProfile = user?.id === profile.id;
 
@@ -152,15 +166,35 @@ export default async function CreatorProfilePage({ params }: Props) {
 
         <div className="mt-4 space-y-3">
           {isOwnProfile ? (
-            <Link href="/settings/profile" className="text-sm text-brand">
-              Edit profile
-            </Link>
+            <div className="flex flex-wrap items-center gap-4 text-sm">
+              <Link href="/settings/profile" className="text-brand hover:underline">
+                Edit profile
+              </Link>
+              {profile.role === "creator" && (
+                <Link href="/settings/payout" className="text-brand hover:underline">
+                  Payouts & pricing
+                </Link>
+              )}
+            </div>
           ) : (
-            <FollowButton
-              targetId={profile.id}
-              initialFollowing={isFollowing}
-              initialCount={profile.follower_count}
-            />
+            <div className="flex flex-wrap items-center gap-3">
+              <FollowButton
+                targetId={profile.id}
+                initialFollowing={isFollowing}
+                initialCount={profile.follower_count}
+              />
+              {profile.role === "creator" && (
+                <>
+                  <SubscribeCreatorButton
+                    creatorId={profile.id}
+                    creatorUsername={profile.username}
+                    priceKobo={null}
+                    activeStatus={subStatus}
+                  />
+                  <TipCreatorButton creatorId={profile.id} />
+                </>
+              )}
+            </div>
           )}
           <p className="text-sm">
             <strong>{profile.following_count}</strong>{" "}
