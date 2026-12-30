@@ -15,29 +15,20 @@ import {
   Wifi,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { setDataSaverEnabled, useDataSaver } from "@/lib/data-saver";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { LogoutButton } from "./logout-button";
-
-const DATA_SAVER_KEY = "cosmosc:data-saver";
 
 type Role = "fan" | "creator" | "admin" | null;
 
 export function AppNav({ role }: { role: Role }) {
   const pathname = usePathname();
   const [unread, setUnread] = useState(0);
-  const [dataSaver, setDataSaver] = useState(false);
+  const dataSaver = useDataSaver();
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(href + "/");
-
-  useEffect(() => {
-    try {
-      setDataSaver(localStorage.getItem(DATA_SAVER_KEY) === "1");
-    } catch {
-      // storage unavailable
-    }
-  }, []);
 
   useEffect(() => {
     if (!role) return;
@@ -79,14 +70,7 @@ export function AppNav({ role }: { role: Role }) {
   }, [role]);
 
   function toggleDataSaver() {
-    const next = !dataSaver;
-    setDataSaver(next);
-    try {
-      localStorage.setItem(DATA_SAVER_KEY, next ? "1" : "0");
-      window.dispatchEvent(new Event("cosmosc:data-saver"));
-    } catch {
-      // ignore
-    }
+    setDataSaverEnabled(!dataSaver);
   }
 
   // Public header for logged-out visitors viewing /@username, /post/[id], or /search

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useDataSaver } from "@/lib/data-saver";
 import { Button } from "@/components/ui/button";
 
 export type ViewerMedia = {
@@ -11,25 +12,10 @@ export type ViewerMedia = {
   height: number | null;
 };
 
-const DATA_SAVER_KEY = "cosmosc:data-saver";
-
 export function MediaViewer({ media }: { media: ViewerMedia[] }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
-  const [dataSaver, setDataSaver] = useState(false);
+  const dataSaver = useDataSaver();
   const [revealed, setRevealed] = useState(false);
-
-  useEffect(() => {
-    const sync = () => {
-      try {
-        setDataSaver(localStorage.getItem(DATA_SAVER_KEY) === "1");
-      } catch {
-        // ignore
-      }
-    };
-    sync();
-    window.addEventListener("cosmosc:data-saver", sync);
-    return () => window.removeEventListener("cosmosc:data-saver", sync);
-  }, []);
 
   useEffect(() => {
     if (openIndex === null) return;
