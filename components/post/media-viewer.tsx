@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 
 export type ViewerMedia = {
   id: string;
@@ -10,8 +11,25 @@ export type ViewerMedia = {
   height: number | null;
 };
 
+const DATA_SAVER_KEY = "cosmosc:data-saver";
+
 export function MediaViewer({ media }: { media: ViewerMedia[] }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [dataSaver, setDataSaver] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+
+  useEffect(() => {
+    const sync = () => {
+      try {
+        setDataSaver(localStorage.getItem(DATA_SAVER_KEY) === "1");
+      } catch {
+        // ignore
+      }
+    };
+    sync();
+    window.addEventListener("cosmosc:data-saver", sync);
+    return () => window.removeEventListener("cosmosc:data-saver", sync);
+  }, []);
 
   useEffect(() => {
     if (openIndex === null) return;
@@ -23,6 +41,25 @@ export function MediaViewer({ media }: { media: ViewerMedia[] }) {
   }, [openIndex]);
 
   if (media.length === 0) return null;
+
+  if (dataSaver && !revealed) {
+    const isVideo = media.some((m) => m.kind === "video");
+    return (
+      <div className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
+        <span>
+          Data saver is on ({isVideo ? "1 video" : `${media.length} image(s)`})
+        </span>
+        <Button
+          type="button"
+          size="xs"
+          variant="secondary"
+          onClick={() => setRevealed(true)}
+        >
+          Load media
+        </Button>
+      </div>
+    );
+  }
 
   const video = media.find((m) => m.kind === "video");
   if (video) {
