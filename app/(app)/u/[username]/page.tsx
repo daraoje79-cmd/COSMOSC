@@ -7,6 +7,7 @@ import {
   SubscribeCreatorButton,
   TipCreatorButton,
 } from "@/components/payments/pay-buttons";
+import { ReportButton } from "@/components/moderation/report-button";
 import Link from "next/link";
 
 type Props = { params: Promise<{ username: string }> };
@@ -194,6 +195,7 @@ export default async function CreatorProfilePage({ params }: Props) {
                   <TipCreatorButton creatorId={profile.id} />
                 </>
               )}
+              {user && <ReportButton targetUserId={profile.id} />}
             </div>
           )}
           <p className="text-sm">

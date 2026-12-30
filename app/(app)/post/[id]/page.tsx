@@ -15,6 +15,8 @@ import {
   CommentsSection,
   type CommentItem,
 } from "@/components/post/comments-section";
+import { ViewTracker } from "@/components/post/view-tracker";
+import { ReportButton } from "@/components/moderation/report-button";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -169,7 +171,9 @@ export default async function PostPage({ params }: Props) {
 
   return (
     <article className="space-y-4">
-      <header className="flex items-center gap-3">
+      <ViewTracker postId={post.id} />
+      <header className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
         <div
           className="flex size-10 items-center justify-center rounded-full bg-card bg-cover bg-center font-bold text-brand"
           style={
@@ -192,6 +196,8 @@ export default async function PostPage({ params }: Props) {
             {post.category ? ` · ${post.category}` : ""}
           </p>
         </div>
+        </div>
+        {!isOwner && viewerId && <ReportButton postId={post.id} />}
       </header>
 
       {isOwner && (
