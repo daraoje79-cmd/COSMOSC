@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Heart, MessageCircle, Bookmark, Share2 } from "lucide-react";
+import { Heart, MessageCircle, Bookmark, Share } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +14,7 @@ type Props = {
   commentCount: number;
   initialSaved: boolean;
   canLike: boolean;
+  variant?: "timeline" | "detail";
 };
 
 export function PostActions({
@@ -24,6 +25,7 @@ export function PostActions({
   commentCount,
   initialSaved,
   canLike,
+  variant = "timeline",
 }: Props) {
   const [liked, setLiked] = useState(initialLiked);
   const [likeCount, setLikeCount] = useState(initialLikeCount);
@@ -72,11 +74,11 @@ export function PostActions({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
-        throw new Error(data?.error?.message ?? "Could not update saved state");
+        throw new Error(data?.error?.message ?? "Could not update bookmark");
       }
     } catch (err) {
       setSaved(wasSaved);
-      toast.error(err instanceof Error ? err.message : "Could not update saved state");
+      toast.error(err instanceof Error ? err.message : "Could not update bookmark");
     } finally {
       setBusySave(false);
     }
@@ -104,57 +106,70 @@ export function PostActions({
   }
 
   return (
-    <div className="flex items-center justify-between border-t border-border pt-3 text-sm text-muted-foreground">
-      <div className="flex items-center gap-5">
-        <button
-          type="button"
-          onClick={toggleLike}
-          disabled={busyLike}
-          aria-pressed={liked}
-          aria-label={liked ? "Unlike post" : "Like post"}
-          className={cn(
-            "inline-flex items-center gap-1.5 transition-colors hover:text-foreground",
-            liked && "text-destructive",
-          )}
-        >
-          <Heart className={cn("size-4", liked && "fill-current")} />
-          <span>{likeCount}</span>
-        </button>
-
-        <Link
-          href={`/post/${postId}#comments`}
-          className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
-          aria-label="View comments"
-        >
-          <MessageCircle className="size-4" />
+    <div
+      className={cn(
+        "flex items-center justify-between text-[13px] text-muted-foreground",
+        variant === "detail"
+          ? "border-y border-border py-2"
+          : "-ml-2 mt-2 max-w-md",
+      )}
+    >
+      <Link
+        href={`/post/${postId}#comments`}
+        className="group inline-flex items-center gap-1 transition-colors hover:text-brand"
+        aria-label="Reply"
+      >
+        <span className="flex size-8 items-center justify-center rounded-full transition-colors group-hover:bg-brand/10">
+          <MessageCircle className="size-[18px]" />
+        </span>
+        {variant === "timeline" && commentCount > 0 && (
           <span>{commentCount}</span>
-        </Link>
-      </div>
+        )}
+      </Link>
 
-      <div className="flex items-center gap-4">
-        <button
-          type="button"
-          onClick={toggleSave}
-          disabled={busySave}
-          aria-pressed={saved}
-          aria-label={saved ? "Remove from saved" : "Save post"}
-          className={cn(
-            "inline-flex items-center gap-1 transition-colors hover:text-foreground",
-            saved && "text-brand",
-          )}
-        >
-          <Bookmark className={cn("size-4", saved && "fill-current")} />
-        </button>
+      <button
+        type="button"
+        onClick={toggleLike}
+        disabled={busyLike}
+        aria-pressed={liked}
+        aria-label={liked ? "Unlike post" : "Like post"}
+        className={cn(
+          "group inline-flex items-center gap-1 transition-colors hover:text-[#f91880]",
+          liked && "text-[#f91880]",
+        )}
+      >
+        <span className="flex size-8 items-center justify-center rounded-full transition-colors group-hover:bg-[#f91880]/10">
+          <Heart className={cn("size-[18px]", liked && "fill-current")} />
+        </span>
+        {variant === "timeline" && likeCount > 0 && <span>{likeCount}</span>}
+      </button>
 
-        <button
-          type="button"
-          onClick={onShare}
-          aria-label="Share post"
-          className="inline-flex items-center gap-1 transition-colors hover:text-foreground"
-        >
-          <Share2 className="size-4" />
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={toggleSave}
+        disabled={busySave}
+        aria-pressed={saved}
+        aria-label={saved ? "Remove bookmark" : "Bookmark post"}
+        className={cn(
+          "group inline-flex items-center transition-colors hover:text-brand",
+          saved && "text-brand",
+        )}
+      >
+        <span className="flex size-8 items-center justify-center rounded-full transition-colors group-hover:bg-brand/10">
+          <Bookmark className={cn("size-[18px]", saved && "fill-current")} />
+        </span>
+      </button>
+
+      <button
+        type="button"
+        onClick={onShare}
+        aria-label="Share post"
+        className="group inline-flex items-center transition-colors hover:text-brand"
+      >
+        <span className="flex size-8 items-center justify-center rounded-full transition-colors group-hover:bg-brand/10">
+          <Share className="size-[18px]" />
+        </span>
+      </button>
     </div>
   );
 }

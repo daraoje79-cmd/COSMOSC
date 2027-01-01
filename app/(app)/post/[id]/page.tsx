@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft, Lock } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { mediaUrl } from "@/lib/storage/urls";
+import { formatNaira } from "@/lib/payments/fees";
 import { MediaViewer, type ViewerMedia } from "@/components/post/media-viewer";
 import { PostOwnerActions } from "@/components/post/post-owner-actions";
 import { PostActions } from "@/components/post/post-actions";
@@ -29,6 +31,7 @@ type PostRow = {
   category: string | null;
   like_count: number;
   comment_count: number;
+  view_count: number;
   created_at: string;
   author: {
     username: string;
@@ -56,7 +59,7 @@ const getPost = cache(async (id: string) => {
   const { data } = await supabase
     .from("posts")
     .select(
-      "id, author_id, teaser, visibility, price_kobo, category, like_count, comment_count, created_at, author:profiles!author_id(username, display_name, avatar_url, is_suspended)",
+      "id, author_id, teaser, visibility, price_kobo, category, like_count, comment_count, view_count, created_at, author:profiles!author_id(username, display_name, avatar_url, is_suspended)",
     )
     .eq("id", id)
     .eq("status", "published")
@@ -69,7 +72,6 @@ const getPost = cache(async (id: string) => {
   } = await supabase.auth.getUser();
   const isOwner = user?.id === post.author_id;
 
-  // RLS returns content, media, and comments only when the viewer has access
   const [contentRes, mediaRes, commentsRes, likeRes, saveRes] =
     await Promise.all([
       supabase
@@ -163,89 +165,149 @@ export default async function PostPage({ params }: Props) {
     height: m.height,
   }));
 
-  const date = new Date(post.created_at).toLocaleDateString("en-NG", {
+  const fullTime = new Date(post.created_at).toLocaleString("en-NG", {
+    hour: "numeric",
+    minute: "2-digit",
     day: "numeric",
     month: "short",
     year: "numeric",
   });
 
   return (
-    <article className="space-y-4">
+    <div>
       <ViewTracker postId={post.id} />
-      <header className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-        <div
-          className="flex size-10 items-center justify-center rounded-full bg-card bg-cover bg-center font-bold text-brand"
-          style={
-            author.avatar_url
-              ? { backgroundImage: `url(${author.avatar_url})` }
-              : undefined
-          }
+
+      <header className="sticky top-0 z-30 flex items-center gap-6 border-b border-border bg-background/80 px-4 py-3 backdrop-blur-md">
+        <Link
+          href="/feed"
+          aria-label="Back to feed"
+          className="flex size-9 items-center justify-center rounded-full transition-colors hover:bg-white/[0.08]"
         >
-          {!author.avatar_url && author.display_name.charAt(0).toUpperCase()}
-        </div>
-        <div>
-          <Link
-            href={`/@${author.username}`}
-            className="font-semibold hover:underline"
-          >
-            {author.display_name}
-          </Link>
-          <p className="text-xs text-muted-foreground">
-            @{author.username} · {date}
-            {post.category ? ` · ${post.category}` : ""}
-          </p>
-        </div>
-        </div>
-        {!isOwner && viewerId && <ReportButton postId={post.id} />}
+          <ArrowLeft className="size-5" />
+        </Link>
+        <h1 className="text-lg font-extrabold">Post</h1>
       </header>
 
-      {isOwner && (
-        <PostOwnerActions
-          postId={post.id}
-          authorUsername={author.username}
-          initialBody={body}
-          initialTeaser={post.teaser ?? ""}
-          initialVisibility={post.visibility}
-          initialPriceKobo={post.price_kobo}
-          initialCategory={post.category}
-        />
-      )}
+      <article className="px-4 pt-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Link
+              href={`/@${author.username}`}
+              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-card bg-cover bg-center font-bold text-brand"
+              style={
+                author.avatar_url
+                  ? { backgroundImage: `url(${author.avatar_url})` }
+                  : undefined
+              }
+            >
+              {!author.avatar_url && author.display_name.charAt(0).toUpperCase()}
+            </Link>
+            <div>
+              <Link
+                href={`/@${author.username}`}
+                className="block text-[15px] font-bold leading-tight hover:underline"
+              >
+                {author.display_name}
+              </Link>
+              <p className="text-sm text-muted-foreground">@{author.username}</p>
+            </div>
+          </div>
+          {!isOwner && viewerId && <ReportButton postId={post.id} />}
+        </div>
 
-      {unlocked ? (
-        <>
-          {body && <p className="whitespace-pre-line">{body}</p>}
-          <MediaViewer media={viewerMedia} />
-        </>
-      ) : (
-        <div className="space-y-3 rounded-xl border border-border bg-card p-6 text-center">
-          {post.teaser && <p className="whitespace-pre-line">{post.teaser}</p>}
-          <p className="text-sm text-muted-foreground">
-            {post.visibility === "paid"
-              ? `This post costs ₦${((post.price_kobo ?? 0) / 100).toLocaleString("en-NG")} to unlock.`
-              : `This post is for subscribers of ${author.display_name}.`}
-          </p>
-          {post.visibility === "paid" && post.price_kobo ? (
-            <UnlockPostButton postId={post.id} priceKobo={post.price_kobo} />
-          ) : (
-            <SubscribeCreatorButton
-              creatorId={post.author_id}
-              creatorUsername={author.username}
-              priceKobo={null}
+        {isOwner && (
+          <div className="mt-3">
+            <PostOwnerActions
+              postId={post.id}
+              authorUsername={author.username}
+              initialBody={body}
+              initialTeaser={post.teaser ?? ""}
+              initialVisibility={post.visibility}
+              initialPriceKobo={post.price_kobo}
+              initialCategory={post.category}
             />
+          </div>
+        )}
+
+        <div className="mt-3 space-y-3">
+          {unlocked ? (
+            <>
+              {body && (
+                <p className="whitespace-pre-line break-words text-[17px] leading-[1.5] text-foreground">
+                  {body}
+                </p>
+              )}
+              {viewerMedia.length > 0 && (
+                <div className="overflow-hidden rounded-2xl border border-border">
+                  <MediaViewer media={viewerMedia} />
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="space-y-3 rounded-2xl border border-border bg-card p-6 text-center">
+              <div className="mx-auto flex size-10 items-center justify-center rounded-full bg-background text-brand">
+                <Lock className="size-5" />
+              </div>
+              {post.teaser && (
+                <p className="whitespace-pre-line text-[15px]">{post.teaser}</p>
+              )}
+              <p className="text-sm text-muted-foreground">
+                {post.visibility === "paid" && post.price_kobo
+                  ? `Unlock this post for ${formatNaira(post.price_kobo)}.`
+                  : `This post is for subscribers of ${author.display_name}.`}
+              </p>
+              <div className="flex justify-center">
+                {post.visibility === "paid" && post.price_kobo ? (
+                  <UnlockPostButton postId={post.id} priceKobo={post.price_kobo} />
+                ) : (
+                  <SubscribeCreatorButton
+                    creatorId={post.author_id}
+                    creatorUsername={author.username}
+                    priceKobo={null}
+                  />
+                )}
+              </div>
+            </div>
           )}
         </div>
-      )}
 
-      <PostActions
-        postId={post.id}
-        authorName={author.display_name}
-        initialLiked={liked}
-        initialLikeCount={post.like_count}
-        commentCount={post.comment_count}
-        initialSaved={saved}
-        canLike={unlocked && viewerId !== null}
-      />
+        <p className="mt-4 text-sm text-muted-foreground">
+          {fullTime}
+          {post.category ? ` · ${post.category}` : ""}
+        </p>
+
+        <div className="mt-3 flex gap-5 border-t border-border py-3 text-sm text-muted-foreground">
+          <span>
+            <strong className="font-bold text-foreground">
+              {post.comment_count}
+            </strong>{" "}
+            Replies
+          </span>
+          <span>
+            <strong className="font-bold text-foreground">
+              {post.like_count}
+            </strong>{" "}
+            Likes
+          </span>
+          <span>
+            <strong className="font-bold text-foreground">
+              {post.view_count}
+            </strong>{" "}
+            Views
+          </span>
+        </div>
+
+        <PostActions
+          postId={post.id}
+          authorName={author.display_name}
+          initialLiked={liked}
+          initialLikeCount={post.like_count}
+          commentCount={post.comment_count}
+          initialSaved={saved}
+          canLike={unlocked && viewerId !== null}
+          variant="detail"
+        />
+      </article>
 
       <CommentsSection
         postId={post.id}
@@ -254,6 +316,6 @@ export default async function PostPage({ params }: Props) {
         canComment={unlocked}
         initialComments={comments}
       />
-    </article>
+    </div>
   );
 }

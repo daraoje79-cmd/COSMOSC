@@ -67,7 +67,7 @@ export function CommentsSection({
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.comment) {
-        toast.error(data?.error?.message ?? "Could not post comment");
+        toast.error(data?.error?.message ?? "Could not post reply");
         return;
       }
       setComments((prev) => [...prev, data.comment as CommentItem]);
@@ -86,7 +86,7 @@ export function CommentsSection({
     const res = await fetch(`/api/comments/${commentId}`, { method: "DELETE" });
     if (!res.ok) {
       setComments(prev);
-      toast.error("Could not delete comment");
+      toast.error("Could not delete reply");
     }
   }
 
@@ -102,70 +102,80 @@ export function CommentsSection({
         key={c.id}
         className={
           isReply
-            ? "ml-6 border-l border-border pl-3 pt-2"
-            : "border-t border-border pt-3 first:border-t-0 first:pt-0"
+            ? "ml-12 flex gap-3 border-t border-border/60 py-3 pr-4"
+            : "flex gap-3 border-b border-border px-4 py-3"
         }
       >
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs">
+        <Link
+          href={`/@${username}`}
+          className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-card bg-cover bg-center text-xs font-bold text-brand"
+          style={
+            c.author?.avatar_url
+              ? { backgroundImage: `url(${c.author.avatar_url})` }
+              : undefined
+          }
+        >
+          {!c.author?.avatar_url && authorName.charAt(0).toUpperCase()}
+        </Link>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5 text-sm">
               <Link
                 href={`/@${username}`}
-                className="font-semibold text-foreground hover:underline"
+                className="truncate font-bold text-foreground hover:underline"
               >
                 {authorName}
               </Link>
-              <span className="text-muted-foreground">@{username}</span>
+              <span className="truncate text-muted-foreground">@{username}</span>
             </div>
-            <p className="mt-1 whitespace-pre-line text-sm text-foreground">
-              {c.body}
-            </p>
+            <div className="flex shrink-0 items-center gap-1">
+              {!isReply && canComment && viewerId && (
+                <button
+                  type="button"
+                  onClick={() => setReplyTo(c)}
+                  aria-label="Reply"
+                  className="flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-brand/10 hover:text-brand"
+                >
+                  <Reply className="size-3.5" />
+                </button>
+              )}
+              {canDelete && (
+                <button
+                  type="button"
+                  onClick={() => onDelete(c.id)}
+                  aria-label="Delete reply"
+                  className="flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                >
+                  <Trash2 className="size-3.5" />
+                </button>
+              )}
+            </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {!isReply && canComment && viewerId && (
-              <button
-                type="button"
-                onClick={() => setReplyTo(c)}
-                aria-label="Reply to comment"
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <Reply className="size-3.5" />
-              </button>
-            )}
-            {canDelete && (
-              <button
-                type="button"
-                onClick={() => onDelete(c.id)}
-                aria-label="Delete comment"
-                className="text-muted-foreground hover:text-destructive"
-              >
-                <Trash2 className="size-3.5" />
-              </button>
-            )}
-          </div>
+          <p className="mt-0.5 whitespace-pre-line break-words text-[15px] leading-relaxed text-foreground">
+            {c.body}
+          </p>
         </div>
       </div>
     );
   }
 
   return (
-    <section
-      id="comments"
-      className="space-y-4 rounded-xl border border-border bg-card p-4"
-    >
-      <h2 className="text-sm font-semibold">Comments ({comments.length})</h2>
-
+    <section id="comments">
       {canComment && viewerId ? (
-        <form onSubmit={onSubmit} className="space-y-2">
+        <form onSubmit={onSubmit} className="border-b border-border px-4 py-3">
           {replyTo && (
-            <div className="flex items-center justify-between rounded bg-muted px-2.5 py-1 text-xs text-muted-foreground">
+            <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
               <span>
-                Replying to @{replyTo.author?.username ?? "user"}
+                Replying to{" "}
+                <span className="text-brand">
+                  @{replyTo.author?.username ?? "user"}
+                </span>
               </span>
               <button
                 type="button"
                 onClick={() => setReplyTo(null)}
-                className="text-brand hover:underline"
+                className="text-muted-foreground hover:text-foreground"
               >
                 Cancel
               </button>
@@ -174,36 +184,37 @@ export function CommentsSection({
           <textarea
             rows={2}
             maxLength={1000}
-            placeholder={
-              replyTo ? "Write a reply..." : "Add a comment..."
-            }
+            placeholder={replyTo ? "Post your reply" : "Post your reply"}
             value={body}
             onChange={(e) => setBody(e.target.value)}
             disabled={submitting}
-            className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm"
+            className="w-full resize-none bg-transparent py-1 text-base text-foreground placeholder:text-muted-foreground outline-none"
           />
-          <div className="flex justify-end">
+          <div className="flex justify-end pt-2">
             <Button
               type="submit"
+              variant="brand"
               size="sm"
               disabled={submitting || !body.trim()}
             >
-              {submitting ? "Posting..." : replyTo ? "Reply" : "Comment"}
+              {submitting ? "Replying..." : "Reply"}
             </Button>
           </div>
         </form>
       ) : (
-        <p className="text-xs text-muted-foreground">
+        <p className="border-b border-border px-4 py-4 text-sm text-muted-foreground">
           {viewerId
-            ? "Unlock this post to view and post comments."
-            : "Log in to join the conversation."}
+            ? "Unlock this post to view and post replies."
+            : "Log in to reply to this post."}
         </p>
       )}
 
       {topLevel.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No comments yet.</p>
+        <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+          No replies yet.
+        </p>
       ) : (
-        <div className="space-y-3">
+        <div>
           {topLevel.map((c) => (
             <div key={c.id}>
               {renderComment(c, false)}

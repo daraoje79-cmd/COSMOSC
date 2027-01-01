@@ -14,7 +14,9 @@ export default async function AdminPaymentsPage() {
   const [txRes, whRes] = await Promise.all([
     admin
       .from("transactions")
-      .select("id, reference, type, status, gross_kobo, platform_fee_kobo, net_kobo, created_at")
+      .select(
+        "id, reference, type, status, gross_kobo, platform_fee_kobo, net_kobo, created_at",
+      )
       .order("created_at", { ascending: false })
       .limit(100),
     admin
@@ -26,13 +28,17 @@ export default async function AdminPaymentsPage() {
   ]);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Admin: Payments</h1>
-      <AdminNav active="payments" />
-      <AdminPaymentsClient
-        transactions={(txRes.data ?? []) as AdminTxRow[]}
-        webhookErrors={(whRes.data ?? []) as WebhookErrorRow[]}
-      />
+    <div>
+      <header className="sticky top-0 z-30 border-b border-border bg-background/80 px-4 py-3 backdrop-blur-md">
+        <h1 className="text-lg font-extrabold">Admin: Payments</h1>
+      </header>
+      <div className="space-y-4 p-4">
+        <AdminNav active="payments" />
+        <AdminPaymentsClient
+          transactions={(txRes.data ?? []) as AdminTxRow[]}
+          webhookErrors={(whRes.data ?? []) as WebhookErrorRow[]}
+        />
+      </div>
     </div>
   );
 }

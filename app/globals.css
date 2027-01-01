@@ -1,27 +1,28 @@
 @import "tailwindcss";
 
+/* X-inspired OLED dark palette with COSMOSC brand accent */
 :root {
   color-scheme: dark;
-  --background: #0b1220;
-  --foreground: #e6edf7;
-  --card: #111b2e;
-  --card-foreground: #e6edf7;
-  --muted: #16223a;
-  --muted-foreground: #8fa0ba;
-  --border: #1f2a44;
-  --input: #1f2a44;
+  --background: #000000;
+  --foreground: #e7e9ea;
+  --card: #16181c;
+  --card-foreground: #e7e9ea;
+  --muted: #1d1f23;
+  --muted-foreground: #71767b;
+  --border: #2f3336;
+  --input: #333639;
   --ring: #16c79a;
-  --primary: #16c79a;
-  --primary-foreground: #04201a;
-  --secondary: #16223a;
-  --secondary-foreground: #e6edf7;
-  --accent: #3b82f6;
-  --accent-foreground: #ffffff;
+  --primary: #eff3f4;
+  --primary-foreground: #0f1419;
+  --secondary: #1d1f23;
+  --secondary-foreground: #e7e9ea;
+  --accent: #16c79a;
+  --accent-foreground: #04201a;
   --brand: #16c79a;
-  --success: #22c55e;
-  --warning: #f59e0b;
-  --destructive: #ef4444;
-  --radius: 0.75rem;
+  --success: #00ba7c;
+  --warning: #ffd400;
+  --destructive: #f4212e;
+  --radius: 1rem;
 }
 
 @theme inline {
@@ -45,11 +46,28 @@
   --color-warning: var(--warning);
   --color-destructive: var(--destructive);
   --radius-lg: var(--radius);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+html {
+  background: var(--background);
+  color: var(--foreground);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

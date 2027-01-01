@@ -4,16 +4,25 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { FeedPost } from "@/lib/feed";
 import { POST_CATEGORIES } from "@/lib/validation/post";
+import { BrandLogo } from "@/components/brand/logo";
 import { PostCard } from "@/components/post/post-card";
+import { QuickComposer } from "@/components/feed/quick-composer";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 type Props = {
   initialItems: FeedPost[];
   initialCursor: string | null;
+  canCompose: boolean;
+  displayName: string;
 };
 
-export function FeedClient({ initialItems, initialCursor }: Props) {
+export function FeedClient({
+  initialItems,
+  initialCursor,
+  canCompose,
+  displayName,
+}: Props) {
   const [tab, setTab] = useState<"following" | "discover">("following");
   const [category, setCategory] = useState<string>("");
   const [items, setItems] = useState<FeedPost[]>(initialItems);
@@ -71,7 +80,6 @@ export function FeedClient({ initialItems, initialCursor }: Props) {
     fetchPage(tab, nextCat, null, true);
   }
 
-  // Infinite scroll trigger
   useEffect(() => {
     const el = sentinelRef.current;
     if (!el || !cursor || loading || switching) return;
@@ -89,34 +97,63 @@ export function FeedClient({ initialItems, initialCursor }: Props) {
   }, [tab, category, cursor, loading, switching, fetchPage]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2 border-b border-border pb-2">
-        {(["following", "discover"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => selectTab(t)}
-            className={cn(
-              "rounded-lg px-4 py-1.5 text-sm font-medium capitalize transition-colors",
-              tab === t
-                ? "bg-muted text-brand"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {t}
-          </button>
-        ))}
+    <div>
+      {/* Sticky X-style translucent header with underlined tabs */}
+      <div className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-md">
+        <div className="flex items-center justify-center py-2.5 md:hidden">
+          <BrandLogo size="sm" />
+        </div>
+        <div className="grid grid-cols-2">
+          {(
+            [
+              { id: "following", label: "Following" },
+              { id: "discover", label: "For you" },
+            ] as const
+          ).map((t) => {
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => selectTab(t.id)}
+                className="relative flex h-[52px] items-center justify-center text-[15px] transition-colors hover:bg-white/[0.06]"
+              >
+                <span
+                  className={cn(
+                    active
+                      ? "font-bold text-foreground"
+                      : "font-medium text-muted-foreground",
+                  )}
+                >
+                  {t.label}
+                </span>
+                {active && (
+                  <span className="absolute bottom-0 h-1 w-16 rounded-full bg-brand" />
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      {/* Inline creator quick composer */}
+      {canCompose && (
+        <QuickComposer
+          displayName={displayName}
+          onPosted={() => fetchPage(tab, category, null, true)}
+        />
+      )}
+
+      {/* Slim category filter strip */}
+      <div className="flex gap-2 overflow-x-auto border-b border-border px-4 py-2.5">
         <button
           type="button"
           onClick={() => selectCategory("")}
           className={cn(
-            "shrink-0 rounded-full border px-3 py-1 text-xs transition-colors",
+            "shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition-colors",
             category === ""
-              ? "border-brand bg-brand/15 text-brand"
-              : "border-border text-muted-foreground hover:text-foreground",
+              ? "bg-primary text-primary-foreground"
+              : "bg-card text-muted-foreground hover:text-foreground",
           )}
         >
           All
@@ -127,10 +164,10 @@ export function FeedClient({ initialItems, initialCursor }: Props) {
             type="button"
             onClick={() => selectCategory(c)}
             className={cn(
-              "shrink-0 rounded-full border px-3 py-1 text-xs transition-colors",
+              "shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition-colors",
               category === c
-                ? "border-brand bg-brand/15 text-brand"
-                : "border-border text-muted-foreground hover:text-foreground",
+                ? "bg-primary text-primary-foreground"
+                : "bg-card text-muted-foreground hover:text-foreground",
             )}
           >
             {c}
@@ -139,36 +176,38 @@ export function FeedClient({ initialItems, initialCursor }: Props) {
       </div>
 
       {switching ? (
-        <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+        <div className="px-4 py-12 text-center text-sm text-muted-foreground">
           Loading posts...
         </div>
       ) : items.length === 0 ? (
-        <div className="space-y-3 rounded-xl border border-border bg-card p-8 text-center">
+        <div className="space-y-3 px-6 py-12 text-center">
+          <h2 className="text-xl font-extrabold">
+            {tab === "following" ? "Your timeline is quiet" : "No posts yet"}
+          </h2>
           <p className="text-sm text-muted-foreground">
             {tab === "following"
-              ? "No posts from people you follow yet."
-              : "No posts found in this category yet."}
+              ? "Follow Nigerian creators to see their latest drops here, or switch to For you."
+              : "Try another category or check back soon."}
           </p>
           {tab === "following" && (
             <Button
               type="button"
-              size="sm"
-              variant="secondary"
+              variant="brand"
               onClick={() => selectTab("discover")}
             >
-              Explore Discover
+              Browse For you
             </Button>
           )}
         </div>
       ) : (
-        <div className="space-y-4">
+        <div>
           {items.map((post) => (
             <PostCard key={post.id} post={post} />
           ))}
         </div>
       )}
 
-      <div ref={sentinelRef} className="py-2 text-center">
+      <div ref={sentinelRef} className="py-6 text-center">
         {loading && (
           <p className="text-xs text-muted-foreground">Loading more...</p>
         )}
@@ -179,7 +218,7 @@ export function FeedClient({ initialItems, initialCursor }: Props) {
             size="sm"
             onClick={() => fetchPage(tab, category, cursor, false)}
           >
-            Load more
+            Show more posts
           </Button>
         )}
       </div>

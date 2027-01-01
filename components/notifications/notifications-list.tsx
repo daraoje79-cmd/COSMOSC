@@ -2,6 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import {
+  Heart,
+  MessageCircle,
+  UserPlus,
+  Banknote,
+  Sparkles,
+} from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -26,7 +33,7 @@ type Props = {
   initialItems: NotificationItem[];
 };
 
-function describe(n: NotificationItem): { text: string; href: string } {
+function describe(n: NotificationItem) {
   const actor = n.actor ? `@${n.actor.username}` : "Someone";
   const amountKobo =
     typeof n.meta?.amount_kobo === "number" ? n.meta.amount_kobo : null;
@@ -37,33 +44,48 @@ function describe(n: NotificationItem): { text: string; href: string } {
   switch (n.type) {
     case "follow":
       return {
-        text: `${actor} started following you`,
+        text: `${actor} followed you`,
         href: n.actor ? `/@${n.actor.username}` : "/feed",
+        icon: UserPlus,
+        color: "text-brand",
       };
     case "like":
       return {
         text: `${actor} liked your post`,
         href: n.post_id ? `/post/${n.post_id}` : "/feed",
+        icon: Heart,
+        color: "text-[#f91880]",
       };
     case "comment":
       return {
-        text: `${actor} commented on your post`,
+        text: `${actor} replied to your post`,
         href: n.post_id ? `/post/${n.post_id}#comments` : "/feed",
+        icon: MessageCircle,
+        color: "text-brand",
       };
     case "tip":
       return {
         text: `${actor} sent you a${amount} tip`,
         href: "/dashboard",
+        icon: Banknote,
+        color: "text-success",
       };
     case "subscription":
       return {
         text: `${actor} subscribed to you`,
         href: "/dashboard",
+        icon: Sparkles,
+        color: "text-brand",
       };
     case "payout":
       return {
-        text: `Payout${amount} processed`,
+        text:
+          typeof n.meta?.moderation_status === "string"
+            ? `Your report was ${n.meta.moderation_status}`
+            : `Payout${amount} processed`,
         href: "/dashboard",
+        icon: Banknote,
+        color: "text-success",
       };
   }
 }
@@ -74,7 +96,6 @@ export function NotificationsList({ userId, initialItems }: Props) {
 
   const unreadCount = items.filter((i) => !i.read_at).length;
 
-  // Live updates via Supabase Realtime when new notifications arrive
   useEffect(() => {
     const supabase = createClient();
     const channel = supabase
@@ -123,9 +144,7 @@ export function NotificationsList({ userId, initialItems }: Props) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ all: true }),
     });
-    if (!res.ok) {
-      toast.error("Could not mark notifications as read");
-    }
+    if (!res.ok) toast.error("Could not mark notifications as read");
     setMarkingAll(false);
   }
 
@@ -142,13 +161,13 @@ export function NotificationsList({ userId, initialItems }: Props) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Notifications</h1>
+    <div>
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-background/80 px-4 py-3 backdrop-blur-md">
+        <h1 className="text-lg font-extrabold">Notifications</h1>
         {unreadCount > 0 && (
           <Button
             type="button"
-            variant="secondary"
+            variant="ghost"
             size="sm"
             disabled={markingAll}
             onClick={markAllRead}
@@ -156,16 +175,16 @@ export function NotificationsList({ userId, initialItems }: Props) {
             Mark all read
           </Button>
         )}
-      </div>
+      </header>
 
       {items.length === 0 ? (
-        <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-          No notifications yet.
+        <div className="px-6 py-12 text-center text-sm text-muted-foreground">
+          Nothing to see here yet.
         </div>
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+        <ul className="divide-y divide-border">
           {items.map((n) => {
-            const { text, href } = describe(n);
+            const { text, href, icon: Icon, color } = describe(n);
             const unread = !n.read_at;
             return (
               <li key={n.id}>
@@ -173,12 +192,13 @@ export function NotificationsList({ userId, initialItems }: Props) {
                   href={href}
                   onClick={() => unread && markOneRead(n.id)}
                   className={cn(
-                    "flex items-center justify-between gap-3 px-4 py-3 text-sm transition-colors hover:bg-muted",
-                    unread && "bg-brand/5",
+                    "flex items-start gap-3.5 px-4 py-3.5 text-sm transition-colors hover:bg-white/[0.03]",
+                    unread && "bg-brand/[0.06]",
                   )}
                 >
-                  <div>
-                    <p className={cn(unread && "font-medium text-foreground")}>
+                  <Icon className={cn("mt-0.5 size-5 shrink-0", color)} />
+                  <div className="min-w-0 flex-1">
+                    <p className={cn("text-[15px]", unread && "font-semibold")}>
                       {text}
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
@@ -193,7 +213,7 @@ export function NotificationsList({ userId, initialItems }: Props) {
                   {unread && (
                     <span
                       aria-label="Unread"
-                      className="size-2 shrink-0 rounded-full bg-brand"
+                      className="mt-1.5 size-2 shrink-0 rounded-full bg-brand"
                     />
                   )}
                 </Link>

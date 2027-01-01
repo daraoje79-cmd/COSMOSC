@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Banknote, Lock, ShieldCheck, Users } from "lucide-react";
+import { BrandLogo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
-  title: "COSMOSC | Get paid directly by your followers in Naira",
+  title: "COSMOSC | Happening in Nigeria's creator economy",
   description:
-    "Nigeria-first creator platform: profile, feed, tips, monthly subscriptions, and pay-per-post unlocks settled directly via Paystack.",
+    "Nigeria-first creator platform: profile, feed, tips, monthly subscriptions, and pay-per-post unlocks settled directly in Naira via Paystack.",
   alternates: { canonical: "/" },
 };
 
@@ -21,120 +21,102 @@ const jsonLd = {
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5">
-        <Link href="/" className="text-xl font-bold tracking-tight text-brand">
-          COSMOSC
-        </Link>
-        <nav aria-label="Primary" className="flex items-center gap-3 text-sm">
-          <Link
-            href="/search"
-            className="text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Find creators
-          </Link>
-          <Link
-            href="/login"
-            className="text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Log in
-          </Link>
-          <Button asChild size="sm">
-            <Link href="/signup">Start creating</Link>
-          </Button>
-        </nav>
-      </header>
+      {/* X-style asymmetric 50/50 split hero */}
+      <main
+        id="main-content"
+        className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-10 px-6 py-12 lg:grid lg:grid-cols-12 lg:items-center lg:gap-8"
+      >
+        <div className="flex items-center lg:col-span-6 lg:justify-center">
+          <div className="lg:hidden">
+            <BrandLogo size="lg" />
+          </div>
+          <div className="hidden lg:block">
+            <BrandLogo size="hero" />
+          </div>
+        </div>
 
-      <main className="mx-auto max-w-5xl px-4 pb-20 pt-10 md:pt-16">
-        <section className="max-w-2xl space-y-6">
-          <p className="inline-block rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-brand">
-            Built for Nigerian creators and their fans
-          </p>
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-            Publish your work. Get paid directly in Naira.
-          </h1>
-          <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">
-            COSMOSC combines your public profile, subscriber feed, and direct
-            Paystack payouts in one mobile-first place. Fans tip, subscribe
-            monthly, or pay to open single posts in under a minute.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Button asChild size="lg">
-              <Link href="/signup">
-                Create your page
-                <ArrowRight className="ml-1 size-4" />
+        <div className="max-w-md space-y-8 lg:col-span-6">
+          <div className="space-y-4">
+            <h1 className="text-5xl font-extrabold tracking-tight sm:text-6xl">
+              Happening now
+            </h1>
+            <p className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Join COSMOSC today.
+            </p>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Profile, timeline, and direct Naira monetization in one place.
+              Fans tip, subscribe monthly, or pay to open exclusive drops via
+              Paystack.
+            </p>
+          </div>
+
+          <div className="max-w-xs space-y-3">
+            <Button asChild size="lg" variant="brand" className="w-full">
+              <Link href="/signup">Create account</Link>
+            </Button>
+
+            <p className="text-[11px] leading-snug text-muted-foreground">
+              By signing up, you agree to the{" "}
+              <Link href="/legal/terms" className="text-brand hover:underline">
+                Terms of Service
+              </Link>{" "}
+              and{" "}
+              <Link
+                href="/legal/privacy"
+                className="text-brand hover:underline"
+              >
+                Privacy Policy
               </Link>
-            </Button>
-            <Button asChild size="lg" variant="secondary">
-              <Link href="/search">Browse creators</Link>
-            </Button>
-          </div>
-        </section>
-
-        <section
-          aria-label="How COSMOSC works"
-          className="mt-16 grid gap-4 sm:grid-cols-2"
-        >
-          <div className="space-y-2 rounded-xl border border-border bg-card p-6">
-            <Banknote className="size-5 text-brand" />
-            <h2 className="text-base font-semibold">Direct Naira payouts</h2>
-            <p className="text-sm text-muted-foreground">
-              Connect your Nigerian bank account once through Paystack
-              subaccounts. Earnings settle straight to your bank with a clear
-              10% platform fee shown upfront.
+              , including our{" "}
+              <Link
+                href="/legal/content-policy"
+                className="text-brand hover:underline"
+              >
+                Content Policy
+              </Link>
+              .
             </p>
-          </div>
 
-          <div className="space-y-2 rounded-xl border border-border bg-card p-6">
-            <Lock className="size-5 text-brand" />
-            <h2 className="text-base font-semibold">Protected gated posts</h2>
-            <p className="text-sm text-muted-foreground">
-              Publish public updates, subscriber-only drops, or pay-per-post
-              releases. Private text, photos, and video stay behind server-side
-              entitlement checks.
-            </p>
-          </div>
+            <div className="flex items-center gap-3 py-2">
+              <span className="h-px flex-1 bg-border" />
+              <span className="text-xs text-muted-foreground">or</span>
+              <span className="h-px flex-1 bg-border" />
+            </div>
 
-          <div className="space-y-2 rounded-xl border border-border bg-card p-6">
-            <Users className="size-5 text-brand" />
-            <h2 className="text-base font-semibold">Profile and feed in one</h2>
-            <p className="text-sm text-muted-foreground">
-              Share your single cosmosc link (`/@username`), grow followers,
-              host 1-level comment threads, and track views and revenue from one
-              dashboard.
-            </p>
+            <div className="space-y-2.5">
+              <p className="text-sm font-bold">Already have an account?</p>
+              <Button asChild size="lg" variant="outline" className="w-full">
+                <Link href="/login">Sign in</Link>
+              </Button>
+              <Button asChild size="lg" variant="ghost" className="w-full text-brand">
+                <Link href="/search">Explore Nigerian creators</Link>
+              </Button>
+            </div>
           </div>
-
-          <div className="space-y-2 rounded-xl border border-border bg-card p-6">
-            <ShieldCheck className="size-5 text-brand" />
-            <h2 className="text-base font-semibold">Verified server-side</h2>
-            <p className="text-sm text-muted-foreground">
-              Every payment is verified with Paystack webhooks and recorded in
-              an immutable ledger you can export to CSV at any time.
-            </p>
-          </div>
-        </section>
+        </div>
       </main>
 
-      <footer className="border-t border-border py-8 text-xs text-muted-foreground">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4">
-          <p>© {new Date().getFullYear()} COSMOSC. All rights reserved.</p>
-          <div className="flex flex-wrap gap-4">
-            <Link href="/legal/terms" className="hover:text-foreground">
-              Terms of Service
-            </Link>
-            <Link href="/legal/privacy" className="hover:text-foreground">
-              Privacy Policy
-            </Link>
-            <Link href="/legal/content-policy" className="hover:text-foreground">
-              Content Policy
-            </Link>
-          </div>
+      <footer className="border-t border-border/60 px-6 py-5 text-xs text-muted-foreground">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-5 gap-y-2">
+          <Link href="/search" className="hover:underline">
+            Explore
+          </Link>
+          <Link href="/legal/terms" className="hover:underline">
+            Terms of Service
+          </Link>
+          <Link href="/legal/privacy" className="hover:underline">
+            Privacy Policy
+          </Link>
+          <Link href="/legal/content-policy" className="hover:underline">
+            Content Policy
+          </Link>
+          <span>© {new Date().getFullYear()} COSMOSC</span>
         </div>
       </footer>
     </div>

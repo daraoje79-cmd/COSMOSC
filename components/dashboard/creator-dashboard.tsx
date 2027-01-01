@@ -83,7 +83,7 @@ export function CreatorDashboardClient({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Creator dashboard</h1>
+          <h2 className="text-base font-bold">Overview</h2>
           <p className="text-xs text-muted-foreground">
             Direct settlement to your Paystack subaccount (COSMOSC never holds creator funds).
           </p>
