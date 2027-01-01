@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { POST_CATEGORIES } from "@/lib/validation/post";
-import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 export type CreatorResult = {
@@ -19,11 +18,15 @@ export type CreatorResult = {
 
 export function CreatorSearch({
   initialCreators,
+  initialQuery = "",
+  initialCategory = "",
 }: {
   initialCreators: CreatorResult[];
+  initialQuery?: string;
+  initialCategory?: string;
 }) {
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("");
+  const [query, setQuery] = useState(initialQuery);
+  const [category, setCategory] = useState(initialCategory);
   const [creators, setCreators] = useState<CreatorResult[]>(initialCreators);
   const [loading, setLoading] = useState(false);
 
@@ -56,30 +59,37 @@ export function CreatorSearch({
   }, [query, category]);
 
   return (
-    <div className="space-y-4">
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="search"
-          placeholder="Search creators by name or @username..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="h-10 pl-9"
-        />
+    <div>
+      {/* Sticky X-style Explore search header */}
+      <div className="sticky top-0 z-30 border-b border-border bg-background/80 px-4 py-2.5 backdrop-blur-md">
+        <div className="relative">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <input
+            type="search"
+            placeholder="Search creators by name or @username"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="h-10 w-full rounded-full border border-transparent bg-card pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground outline-none transition-colors focus:border-brand focus:bg-background"
+          />
+        </div>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      {/* Category pill strip */}
+      <div className="flex gap-2 overflow-x-auto border-b border-border px-4 py-2.5">
         <button
           type="button"
           onClick={() => setCategory("")}
           className={cn(
-            "shrink-0 rounded-full border px-3 py-1 text-xs transition-colors",
+            "shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition-colors",
             category === ""
-              ? "border-brand bg-brand/15 text-brand"
-              : "border-border text-muted-foreground hover:text-foreground",
+              ? "bg-primary text-primary-foreground"
+              : "bg-card text-muted-foreground hover:text-foreground",
           )}
         >
-          All categories
+          All
         </button>
         {POST_CATEGORIES.map((c) => (
           <button
@@ -87,10 +97,10 @@ export function CreatorSearch({
             type="button"
             onClick={() => setCategory(c)}
             className={cn(
-              "shrink-0 rounded-full border px-3 py-1 text-xs transition-colors",
+              "shrink-0 rounded-full px-3 py-1 text-xs font-semibold transition-colors",
               category === c
-                ? "border-brand bg-brand/15 text-brand"
-                : "border-border text-muted-foreground hover:text-foreground",
+                ? "bg-primary text-primary-foreground"
+                : "bg-card text-muted-foreground hover:text-foreground",
             )}
           >
             {c}
@@ -99,21 +109,23 @@ export function CreatorSearch({
       </div>
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Searching...</p>
+        <p className="px-4 py-10 text-center text-sm text-muted-foreground">
+          Searching...
+        </p>
       ) : creators.length === 0 ? (
-        <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+        <div className="px-6 py-12 text-center text-sm text-muted-foreground">
           No creators match your search.
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-border">
           {creators.map((c) => (
             <li key={c.id}>
               <Link
                 href={`/@${c.username}`}
-                className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted"
+                className="flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-white/[0.03]"
               >
                 <div
-                  className="flex size-12 shrink-0 items-center justify-center rounded-full bg-muted bg-cover bg-center font-bold text-brand"
+                  className="flex size-11 shrink-0 items-center justify-center rounded-full bg-card bg-cover bg-center text-sm font-bold text-brand"
                   style={
                     c.avatar_url
                       ? { backgroundImage: `url(${c.avatar_url})` }
@@ -124,20 +136,27 @@ export function CreatorSearch({
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="truncate font-semibold">{c.display_name}</p>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {c.follower_count} followers
+                    <div className="min-w-0">
+                      <p className="truncate text-[15px] font-bold leading-tight">
+                        {c.display_name}
+                      </p>
+                      <p className="truncate text-sm text-muted-foreground">
+                        @{c.username}
+                        {c.category ? ` · ${c.category}` : ""}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-primary px-3.5 py-1 text-xs font-bold text-primary-foreground">
+                      View
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    @{c.username}
-                    {c.category ? ` · ${c.category}` : ""}
-                  </p>
                   {c.bio && (
-                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                    <p className="mt-1 line-clamp-2 text-sm text-foreground/90">
                       {c.bio}
                     </p>
                   )}
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {c.follower_count} followers
+                  </p>
                 </div>
               </Link>
             </li>

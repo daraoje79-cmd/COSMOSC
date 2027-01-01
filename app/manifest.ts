@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
       "Creator economy platform for Nigeria: profile, feed, and direct Naira payouts.",
     start_url: "/feed",
     display: "standalone",
-    background_color: "#0b1220",
+    background_color: "#000000",
     theme_color: "#16c79a",
     icons: [
       {

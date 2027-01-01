@@ -9,17 +9,11 @@ export default async function FeedPage() {
   const initial = await getFeedPage(supabase, profile.id, { tab: "following" });
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Feed</h1>
-        <span className="text-xs text-muted-foreground">
-          @{profile.username}
-        </span>
-      </div>
-      <FeedClient
-        initialItems={initial.items}
-        initialCursor={initial.nextCursor}
-      />
-    </div>
+    <FeedClient
+      initialItems={initial.items}
+      initialCursor={initial.nextCursor}
+      canCompose={profile.role === "creator" || profile.role === "admin"}
+      displayName={profile.display_name}
+    />
   );
 }

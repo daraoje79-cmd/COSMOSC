@@ -16,10 +16,14 @@ export default async function AdminReportsPage() {
     .limit(100);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Admin: Reports</h1>
-      <AdminNav active="reports" />
-      <AdminReportsClient reports={(data ?? []) as AdminReportRow[]} />
+    <div>
+      <header className="sticky top-0 z-30 border-b border-border bg-background/80 px-4 py-3 backdrop-blur-md">
+        <h1 className="text-lg font-extrabold">Admin: Reports</h1>
+      </header>
+      <div className="space-y-4 p-4">
+        <AdminNav active="reports" />
+        <AdminReportsClient reports={(data ?? []) as AdminReportRow[]} />
+      </div>
     </div>
   );
 }

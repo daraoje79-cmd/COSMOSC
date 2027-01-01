@@ -9,13 +9,12 @@ import { Button } from "@/components/ui/button";
 type Props = {
   targetId: string;
   initialFollowing: boolean;
-  initialCount: number;
+  initialCount?: number;
 };
 
-export function FollowButton({ targetId, initialFollowing, initialCount }: Props) {
+export function FollowButton({ targetId, initialFollowing }: Props) {
   const router = useRouter();
   const [following, setFollowing] = useState(initialFollowing);
-  const [count, setCount] = useState(initialCount);
   const [busy, setBusy] = useState(false);
 
   async function toggle() {
@@ -31,10 +30,8 @@ export function FollowButton({ targetId, initialFollowing, initialCount }: Props
       return;
     }
 
-    // Optimistic update
     const wasFollowing = following;
     setFollowing(!wasFollowing);
-    setCount((c) => c + (wasFollowing ? -1 : 1));
 
     const { error } = wasFollowing
       ? await supabase
@@ -46,10 +43,8 @@ export function FollowButton({ targetId, initialFollowing, initialCount }: Props
           .from("follows")
           .insert({ follower_id: user.id, following_id: targetId });
 
-    // Ignore "already following" (code 23505) so the action stays idempotent
     if (error && error.code !== "23505") {
       setFollowing(wasFollowing);
-      setCount((c) => c + (wasFollowing ? 1 : -1));
       toast.error("Something went wrong. Try again.");
     }
     setBusy(false);
@@ -57,18 +52,13 @@ export function FollowButton({ targetId, initialFollowing, initialCount }: Props
   }
 
   return (
-    <div className="flex items-center gap-4">
-      <Button
-        onClick={toggle}
-        disabled={busy}
-        variant={following ? "secondary" : "default"}
-      >
-        {following ? "Following" : "Follow"}
-      </Button>
-      <span className="text-sm">
-        <strong>{count}</strong>{" "}
-        <span className="text-muted-foreground">Followers</span>
-      </span>
-    </div>
+    <Button
+      onClick={toggle}
+      disabled={busy}
+      size="sm"
+      variant={following ? "outline" : "default"}
+    >
+      {following ? "Following" : "Follow"}
+    </Button>
   );
 }

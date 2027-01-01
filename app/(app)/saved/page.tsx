@@ -52,19 +52,27 @@ export default async function SavedPage() {
   const posts = await hydrateFeedPosts(supabase, profile.id, rawPosts);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Saved posts</h1>
+    <div>
+      <header className="sticky top-0 z-30 border-b border-border bg-background/80 px-4 py-2.5 backdrop-blur-md">
+        <h1 className="text-lg font-extrabold leading-tight">Bookmarks</h1>
+        <p className="text-xs text-muted-foreground">@{profile.username}</p>
+      </header>
+
       {posts.length === 0 ? (
-        <div className="space-y-2 rounded-xl border border-border bg-card p-8 text-center">
+        <div className="space-y-2 px-6 py-12 text-center">
+          <h2 className="text-xl font-extrabold">Save posts for later</h2>
           <p className="text-sm text-muted-foreground">
-            You haven&apos;t saved any posts yet.
+            Bookmark posts to easily find them again.
           </p>
-          <Link href="/feed" className="text-sm text-brand hover:underline">
-            Browse feed
+          <Link
+            href="/feed"
+            className="inline-block pt-1 text-sm text-brand hover:underline"
+          >
+            Browse Home
           </Link>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div>
           {posts.map((post) => (
             <PostCard key={post.id} post={post} />
           ))}
